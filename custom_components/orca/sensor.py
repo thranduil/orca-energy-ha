@@ -25,6 +25,8 @@ class OrcaSensor(CoordinatorEntity, SensorEntity):
         _LOGGER.debug(f'Setting up sensor {self.coordinator.data[self.tag].name}')
         if _type != 'multimode':  # this is not a supported option
             self._attr_device_class = _type
+        if _type == 'temperature':  # lets Home Assistant keep long-term statistics
+            self._attr_state_class = 'measurement'
         _unit = self.coordinator.data[self.tag].unit
         _LOGGER.debug(f'Unit is {_unit}')
         if _unit:
