@@ -22,7 +22,8 @@ def read_settings():
 class PowerEstimate:
     def __init__(self, settings):
         self.settings = settings
-        self._heating_since = None
+        # When it already heats at the first look, after a restart of Home Assistant, that is no start of the heat pump
+        self._heating_since = float('-inf')
 
     def update(self, data, now):
         """Watts for what the heat pump reports, or None if it can not be told. now: seconds of a clock that only goes forward."""
