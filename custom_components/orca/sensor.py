@@ -1,9 +1,9 @@
 from logging import getLogger
 from time import monotonic
-from homeassistant.components.sensor import SensorEntity
+from homeassistant.components.sensor import RestoreSensor, SensorEntity
 from homeassistant.core import callback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
-from .power_estimate import TAG_PERCENT, PowerEstimate, read_settings
+from .power_estimate import TAG_PERCENT, EnergyCount, PowerEstimate, read_settings
 
 _LOGGER = getLogger(__name__)
 DOMAIN = 'orca'
@@ -16,8 +16,8 @@ async def async_setup_entry(hass, entry, async_add_entities, discovery_info=None
         OrcaSensor(coordinator, tag) for tag, obj in coordinator.data.items() if obj.type in SENSOR_TYPES
     )
     if TAG_PERCENT in coordinator.data:
-        settings = await hass.async_add_executor_job(read_settings)
-        async_add_entities([OrcaEstimatedPower(coordinator, PowerEstimate(settings))])
+        estimate = PowerEstimate(await hass.async_add_executor_job(read_settings))
+        async_add_entities([OrcaEstimatedPower(coordinator, estimate), OrcaEstimatedEnergy(coordinator, estimate)])
 
 class OrcaSensor(CoordinatorEntity, SensorEntity):
     def __init__(self, coordinator, tag):
@@ -65,4 +65,39 @@ class OrcaEstimatedPower(CoordinatorEntity, SensorEntity):
         """Handle updated data from the coordinator."""
         if self.coordinator.last_update_success:
             self._attr_native_value = self.estimate.update(self.coordinator.data, monotonic())
+        self.async_write_ha_state()
+
+
+class OrcaEstimatedEnergy(CoordinatorEntity, RestoreSensor):
+    """What the heat pump has used, added up from the estimated power. Can be picked in the Energy dashboard."""
+    _attr_name = 'HP Estimated Energy'
+    _attr_unique_id = 'HP Estimated Energy'
+    _attr_device_class = 'energy'
+    _attr_state_class = 'total_increasing'
+    _attr_native_unit_of_measurement = 'kWh'
+    _attr_suggested_display_precision = 2
+
+    def __init__(self, coordinator, estimate):
+        super().__init__(coordinator)
+        self.estimate = estimate
+        self.count = EnergyCount()
+
+    async def async_added_to_hass(self) -> None:
+        """Go on from where it was before the restart."""
+        await super().async_added_to_hass()
+        last = await self.async_get_last_sensor_data()
+        if last and last.native_value is not None:
+            self.count.kwh = float(last.native_value)
+        self._add()
+
+    def _add(self):
+        now = monotonic()
+        known = self.coordinator.last_update_success
+        self.count.add(self.estimate.update(self.coordinator.data, now) if known else None, now)
+        self._attr_native_value = round(self.count.kwh, 4)
+
+    @callback
+    def _handle_coordinator_update(self) -> None:
+        """Handle updated data from the coordinator."""
+        self._add()
         self.async_write_ha_state()

@@ -1,4 +1,4 @@
-"""Estimates the electrical power of the heat pump, which does not measure it itself.
+"""Estimates the electrical power and energy of the heat pump, which does not measure them itself.
 
 The numbers are in power_estimate.yml. Nothing here depends on Home Assistant.
 """
@@ -66,3 +66,20 @@ class PowerEstimate:
         value = self._value(data, tag)
         # -999.9 is what the heat pump reports for a sensor that is not there
         return value if isinstance(value, (int, float)) and value > -100 else None
+
+
+class EnergyCount:
+    """Adds up watts to kWh. What was drawn counts until the next report; a gap in the reports does not count."""
+    LONGEST = 300  # seconds between two reports, more is a gap
+
+    def __init__(self):
+        self.kwh = 0.0
+        self._last = None
+
+    def add(self, watts, now):
+        """watts from now on, or None if not known."""
+        if self._last is not None:
+            before, since = self._last
+            if now - since <= self.LONGEST:
+                self.kwh += before * (now - since) / 3_600_000
+        self._last = None if watts is None else (watts, now)

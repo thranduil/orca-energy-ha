@@ -22,4 +22,4 @@ The numbers for this are in `custom_components/orca/power_estimate.yml`. They we
 - Cooling was never measured, so the sensor is unknown while the heat pump cools.
 - What the heat pump draws in standby is not included.
 
-For kWh, add an Integral helper in Home Assistant with this sensor as input, the method "Left Riemann sum", metric prefix "k" and time unit "hours".
+`HP Estimated Energy` adds this up to kWh. To see it in the Energy dashboard, add it there under the individual devices. It counts from the day it is installed and goes on after a restart; time in which the heat pump or Home Assistant can not be reached does not count.
