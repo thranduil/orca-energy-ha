@@ -84,6 +84,27 @@
   description: "Za odtaljevanje zunanje enote"
   type: "boolean"
 
+2_Zun_temp_za_vklop_Grelec_1:
+  name: "HP Electric Heater Outside Temperature - Stage 1"
+  name_si: "TC Zunanja temperatura za vklop električnega grelca - stopnja 1"
+  description: "Zunanja temperatura, pri kateri se sme vklopiti stopnja 1 električnega grelca. Nastavitev na TC, tu samo za branje"
+  type: "temperature"
+  unit: "°C"
+
+2_Zun_temp_za_vklop_Grelec_2:
+  name: "HP Electric Heater Outside Temperature - Stage 2"
+  name_si: "TC Zunanja temperatura za vklop električnega grelca - stopnja 2"
+  description: "Zunanja temperatura, pri kateri se sme vklopiti stopnja 2 električnega grelca. Nastavitev na TC, tu samo za branje"
+  type: "temperature"
+  unit: "°C"
+
+2_Zun_temp_za_vklop_Grelec_3:
+  name: "HP Electric Heater Outside Temperature - Stage 3"
+  name_si: "TC Zunanja temperatura za vklop električnega grelca - stopnja 3"
+  description: "Zunanja temperatura, pri kateri se sme vklopiti stopnja 3 električnega grelca. Nastavitev na TC, tu samo za branje"
+  type: "temperature"
+  unit: "°C"
+
 ## Floor heating ##
 2_Delovanje_MP1:
   name: "HP Mixing Valve Status - Floor"
