@@ -9,6 +9,9 @@ import os
 
 _LOGGER = logging.getLogger(__name__)
 
+TIMEOUT = 10  # seconds without an answer, then the heat pump counts as not reachable
+NO_VALUE = ('', '-9999')  # what it reports now and then for a value it does not have, and for a sensor that is not there
+
 class OrcaApi:
     token = ''
     def __init__(self, username, password, host):
@@ -43,7 +46,7 @@ class OrcaApi:
 
     def auth(self):
         try:
-            auth_resp = requests.get(f'http://{self.host}/cgi/login?username={self.username}&password={self.password}').text
+            auth_resp = requests.get(f'http://{self.host}/cgi/login?username={self.username}&password={self.password}', timeout=TIMEOUT).text
         except requests.exceptions.ConnectionError as err:
             _LOGGER.warning(f'Could not connect to Orca authentication URL, error: {err}')
             sleep(3)
@@ -58,7 +61,7 @@ class OrcaApi:
     
     def fetch_data(self, url, test=False):
         cookies = {'IDALToken': OrcaApi.token}
-        data_raw = requests.get(url, cookies=cookies).text
+        data_raw = requests.get(url, cookies=cookies, timeout=TIMEOUT).text
         if '#E_NEED_LOGIN' in data_raw:
             self.auth()
             return self.fetch_data(url, test=test)
@@ -102,7 +105,7 @@ class OrcaApi:
         if not r:
             return False, []
         parsed = r.split(';') # ['2_Temp_VF2', 'S_OK', '192', '217', '']
-        if parsed[1] != 'S_OK':
+        if len(parsed) < 4 or parsed[1] != 'S_OK':
             return False, []
         return True, parsed
 
@@ -123,8 +126,9 @@ class Sensor:
         self.type=sensor_config.get('type')
         self.unit=sensor_config.get('unit')
         self.value_map = sensor_config.get('value_map')
-        self.reported_value = self.float_int_check(reported_value)
-        self.value = self.find_parser()
+        # None is not known. One missing value must not take the others with it.
+        self.reported_value = None if reported_value.strip() in NO_VALUE else self.float_int_check(reported_value)
+        self.value = None if self.reported_value is None else self.find_parser()
         
     def find_parser(self):
         if self.type in ['temperature', 'power_factor']:
@@ -136,7 +140,7 @@ class Sensor:
 
     @staticmethod
     def parse_temperature(value):
-        return value/10
+        return value/10 if isinstance(value, (int, float)) else None
 
     @staticmethod
     def parse_boolean(value):

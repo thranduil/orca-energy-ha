@@ -42,7 +42,7 @@ class OrcaSensor(CoordinatorEntity, SensorEntity):
     @callback
     def _handle_coordinator_update(self) -> None:
         """Handle updated data from the coordinator."""
-        self._attr_native_value  = self.coordinator.data[self.tag].value
+        self._attr_native_value = self.coordinator.value(self.tag)
         self.async_write_ha_state()
 
 

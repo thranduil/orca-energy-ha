@@ -61,26 +61,29 @@ class OrcaClimate(CoordinatorEntity, ClimateEntity):
     def _handle_coordinator_update(self) -> None:
         _LOGGER.debug(f"climate callback update")
         """Handle updated data from the coordinator."""
-        self._attr_current_temperature = self.coordinator.data['2_Temp_Prostora'].value
+        self._attr_current_temperature = self.coordinator.value('2_Temp_Prostora')
 
-        floor_heating_24h_schedule = self.coordinator.data['2_Timer_MK1_24_ur'].value
+        floor_heating_24h_schedule = self.coordinator.value('2_Timer_MK1_24_ur')
         if floor_heating_24h_schedule:
-            self._attr_target_temperature = self.coordinator.data['2_Temp_prostor_dnevna'].value
+            self._attr_target_temperature = self.coordinator.value('2_Temp_prostor_dnevna')
             self._attr_supported_features = ClimateEntityFeature.TARGET_TEMPERATURE
-        else:
-            self._attr_target_temperature_high = self.coordinator.data['2_Temp_prostor_dnevna'].value
-            self._attr_target_temperature_low  = self.coordinator.data['2_Temp_prostor_nocna'].value
+        elif floor_heating_24h_schedule is not None:
+            self._attr_target_temperature_high = self.coordinator.value('2_Temp_prostor_dnevna')
+            self._attr_target_temperature_low  = self.coordinator.value('2_Temp_prostor_nocna')
             self._attr_supported_features = ClimateEntityFeature.TARGET_TEMPERATURE_RANGE
 
-        valve_status = self.coordinator.data['2_Preklop_PV1'].value
+        valve_status = self.coordinator.value('2_Preklop_PV1')
         # current HP status is only set if HP has valve set to floor heating as otherwise HP action is not preformed on flor heating
-        self._attr_hvac_action = HVACAction.IDLE
+        self._attr_hvac_action = None if valve_status is None else HVACAction.IDLE
         if valve_status == 'floor_heating':
-            self._attr_hvac_action = ACTION_MAPPING.get(self.coordinator.data['2_Rezim_delov_TC'].value)
+            self._attr_hvac_action = ACTION_MAPPING.get(self.coordinator.value('2_Rezim_delov_TC'))
         
         # set based on mode only if HP is turned on
-        if self.coordinator.data['2_MK1_vklop'].value == True:
-            self._attr_hvac_mode = MODE_MAPPING.get(self.coordinator.data['2_Rezim_MK1'].value)
+        turned_on = self.coordinator.value('2_MK1_vklop')
+        if turned_on is None:
+            self._attr_hvac_mode = None
+        elif turned_on:
+            self._attr_hvac_mode = MODE_MAPPING.get(self.coordinator.value('2_Rezim_MK1'))
         else:
             self._attr_hvac_mode = HVACMode.OFF
         _LOGGER.debug(f"""Climate update: 
@@ -105,8 +108,11 @@ class OrcaClimate(CoordinatorEntity, ClimateEntity):
         if temperature := kwargs.get('temperature', 0) * 10:
             resp = self.orca.set_value('2_Temp_prostor_dnevna', temperature)
         _LOGGER.debug(f'Set temperature response: {resp}')
-        self.coordinator.async_refresh()
 
+    async def async_set_temperature(self, **kwargs) -> None:
+        """Set it, then ask the heat pump right away what it has now."""
+        await super().async_set_temperature(**kwargs)
+        await self.coordinator.async_request_refresh()
 
     def set_hvac_mode(self, hvac_mode) -> None:
         _LOGGER.debug(f"climate setting mode: mode={hvac_mode}")
@@ -123,4 +129,8 @@ class OrcaClimate(CoordinatorEntity, ClimateEntity):
             self.orca.set_value('2_MK1_vklop', 1)
             resp = self.orca.set_value('2_Rezim_MK1', mode)
         _LOGGER.debug(f'Set mode response: {resp}')
-        self.coordinator.async_refresh()
+
+    async def async_set_hvac_mode(self, hvac_mode) -> None:
+        """Set it, then ask the heat pump right away what it has now."""
+        await super().async_set_hvac_mode(hvac_mode)
+        await self.coordinator.async_request_refresh()

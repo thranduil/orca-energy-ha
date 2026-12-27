@@ -30,19 +30,21 @@ class PowerEstimate:
         state = self._value(data, TAG_STATE)
         percent = self._value(data, TAG_PERCENT)
 
+        if state is None or (state == 'heating' and percent is None):
+            return None  # not known this time, which is no stop of the heat pump
         if state != 'heating' or not percent:
             self._heating_since = None  # the next heating is a new start
         if state == 'defrost':
             return self.settings['defrost']
         if state == 'idle' or (state == 'heating' and percent == 0):
             return self.settings['pump'] if self._value(data, TAG_PUMP) else 0
-        if state != 'heating' or percent is None:
+        if state != 'heating':
             return None  # cooling was never measured
 
         if self._heating_since is None:
             self._heating_since = now
-        outside = self._temperature(data, TAG_OUTSIDE)
-        water = self._temperature(data, TAG_WATER)
+        outside = self._value(data, TAG_OUTSIDE)
+        water = self._value(data, TAG_WATER)
         if outside is None or water is None:
             return None
         return round(min(self._steady(percent, outside, water), self._start_limit(now)))
@@ -62,11 +64,6 @@ class PowerEstimate:
     def _value(data, tag):
         sensor = data.get(tag)
         return sensor.value if sensor else None
-
-    def _temperature(self, data, tag):
-        value = self._value(data, tag)
-        # -999.9 is what the heat pump reports for a sensor that is not there
-        return value if isinstance(value, (int, float)) and value > -100 else None
 
 
 class EnergyCount:

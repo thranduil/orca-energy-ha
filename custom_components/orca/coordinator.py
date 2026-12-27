@@ -49,3 +49,8 @@ class Coordinate(DataUpdateCoordinator):
         return {
             obj.tag: obj for obj in data
         }
+
+    def value(self, tag):
+        """What the heat pump reported for the tag, or None if it is not known this time."""
+        sensor = self.data.get(tag)
+        return sensor.value if sensor else None
