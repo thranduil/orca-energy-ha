@@ -12,3 +12,14 @@ Now configure integration using admin/admin, and domain or IP address of Orca He
 
 ## Changing Sensors and Binary Sensors
 For now, everything in config.yml will be added as entity. If type is set to "boolean", it will become binary sensor, else normal sensor. I managed to dump all field names (a.k.a tags) from heat pump. They are available in "others/all_fields.txt" and can be added to config.yml if you know the type and unit.
+
+## Estimated power
+The heat pump does not measure its own electricity. `HP Estimated Power` works out how many watts it draws from what it does report: the power of the outdoor unit in %, the outside temperature, the temperature of the water in the heat pump, and whether it heats, defrosts or only runs its pump.
+
+The numbers for this are in `custom_components/orca/power_estimate.yml`. They were found for one heat pump by comparing 10 days with an energy meter, with 1 to 14 °C outside. For that heat pump the estimate was about 2 % off per day. For another one they have to be found again.
+
+- In frost the estimate is probably about 10 % too low.
+- Cooling was never measured, so the sensor is unknown while the heat pump cools.
+- What the heat pump draws in standby is not included.
+
+For kWh, add an Integral helper in Home Assistant with this sensor as input, the method "Left Riemann sum", metric prefix "k" and time unit "hours".

@@ -1,0 +1,26 @@
+## Numbers for "HP Estimated Power" ##
+# The heat pump does not measure its own electricity. These numbers turn what it does report into watts.
+# They belong to one heat pump: found on 27 December 2026 from 10 days of an energy meter, with 1 to 14 °C outside.
+# For another heat pump, or after new measurements, change them here and restart Home Assistant.
+
+# Watts while heating, with the pumps, when the water in the heat pump has the temperature "water_reference".
+# It works in steps: the first line whose "up_to" is not below "HP Outdoor Unit Power" (%) counts.
+# "cold" is for an outside temperature below "cold_below", "mild" for all others.
+steps:
+  - { up_to: 60,  cold: 1430, mild: 1160 }
+  - { up_to: 73,  cold: 1890, mild: 1460 }
+  - { up_to: 88,  cold: 2100, mild: 1710 }
+  - { up_to: 100, cold: 2535, mild: 2170 }
+cold_below: 4.85        # °C, "HP Outside Temperature"
+
+# Warmer water takes more: watts for each °C of "HP Internal Temperature" above the reference, less below it.
+water_reference: 30     # °C
+per_water_degree: 34    # W
+
+# After a start or a defrost it takes at most "start_limit" for "start_minutes", then the limit rises.
+start_limit: 1130       # W
+start_minutes: 2.5
+start_rise: 330         # W for each further minute
+
+defrost: 475            # W, the average while defrosting
+pump: 75                # W, only the pump of the outdoor unit is running
