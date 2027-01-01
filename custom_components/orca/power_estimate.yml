@@ -1,17 +1,20 @@
 ## Numbers for "HP Estimated Power" ##
 # The heat pump does not measure its own electricity. These numbers turn what it does report into watts.
-# They belong to one heat pump: found on 27 December 2026 from 10 days of an energy meter, with 1 to 14 °C outside.
+# They belong to one heat pump: found on 27 December 2026 from 10 days of an energy meter, and checked and completed on
+# 2 January 2027 with 2229 runs in the three years before, down to -8.8 °C outside.
 # For another heat pump, or after new measurements, change them here and restart Home Assistant.
 
 # Watts while heating, with the pumps, when the water in the heat pump has the temperature "water_reference".
 # It works in steps: the first line whose "up_to" is not below "HP Outdoor Unit Power" (%) counts.
-# "cold" is for an outside temperature below "cold_below", "mild" for all others.
+# "frost" is for an outside temperature below "frost_below", "cold" for one below "cold_below", "mild" for all others.
+# 2000 and 2245 are assumed, in proportion to the other two: in frost it hardly ever runs at these two steps.
 steps:
-  - { up_to: 60,  cold: 1430, mild: 1160 }
-  - { up_to: 73,  cold: 1890, mild: 1460 }
-  - { up_to: 88,  cold: 2100, mild: 1710 }
-  - { up_to: 100, cold: 2535, mild: 2170 }
-cold_below: 4.85        # °C, "HP Outside Temperature"
+  - { up_to: 60,  frost: 1490, cold: 1430, mild: 1160 }
+  - { up_to: 73,  frost: 2000, cold: 1890, mild: 1460 }
+  - { up_to: 88,  frost: 2245, cold: 2100, mild: 1710 }
+  - { up_to: 100, frost: 2815, cold: 2625, mild: 2170 }
+frost_below: -1.4       # °C, "HP Outside Temperature"
+cold_below: 4.85        # °C
 
 # Warmer water takes more: watts for each °C of "HP Internal Temperature" above the reference, less below it.
 water_reference: 30     # °C

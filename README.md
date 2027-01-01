@@ -16,9 +16,9 @@ For now, everything in config.yml will be added as entity. If type is set to "bo
 ## Estimated power
 The heat pump does not measure its own electricity. `HP Estimated Power` works out how many watts it draws from what it does report: the power of the outdoor unit in %, the outside temperature, the temperature of the water in the heat pump, and whether it heats, defrosts or only runs its pump.
 
-The numbers for this are in `custom_components/orca/power_estimate.yml`. They were found for one heat pump by comparing 10 days with an energy meter, with 1 to 14 °C outside. For that heat pump the estimate was about 2 % off per day. For another one they have to be found again.
+The numbers for this are in `custom_components/orca/power_estimate.yml`. They were found for one heat pump by comparing it with an energy meter, and checked with 2229 runs in three years. For that heat pump the estimate is about 1 % off on a typical day. For another one they have to be found again.
 
-- In frost the estimate is probably about 10 % too low.
+- Below -7 °C outside it is hardly checked, as there were only 6 hours of that. The electric heater is not included.
 - Cooling was never measured, so the sensor is unknown while the heat pump cools.
 - What the heat pump draws in standby is not included.
 

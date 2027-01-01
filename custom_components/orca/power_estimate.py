@@ -52,8 +52,8 @@ class PowerEstimate:
     def _steady(self, percent, outside, water):
         s = self.settings
         step = next((x for x in s['steps'] if percent <= x['up_to']), s['steps'][-1])
-        watts = step['cold'] if outside < s['cold_below'] else step['mild']
-        return max(watts + s['per_water_degree'] * (water - s['water_reference']), 0)
+        weather = 'frost' if outside < s['frost_below'] else 'cold' if outside < s['cold_below'] else 'mild'
+        return max(step[weather] + s['per_water_degree'] * (water - s['water_reference']), 0)
 
     def _start_limit(self, now):
         s = self.settings
